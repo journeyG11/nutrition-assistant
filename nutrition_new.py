@@ -315,6 +315,13 @@ def data_uri(path):
         return ""
 
 
+def md_safe(text):
+    """把 200~300 这类区间换成 200–300，避免 Markdown 把成对 ~ 当成删除线。"""
+    if not text:
+        return text
+    return re.sub(r"(?<=\d)\s*[~～]\s*(?=\d)", "–", text)
+
+
 def sec_header(title, path=None, cls="sec-icon"):
     """带小插画的章节标题；没有素材时退回普通标题。"""
     uri = data_uri(path) if path else ""
@@ -1957,6 +1964,9 @@ with tab_today:
         else:
             ai_error = "未配置 API Key"
 
+        if ai_text:
+            ai_text = md_safe(ai_text)
+
         ai_est = parse_ai_estimate(ai_text)
         if ai_est:
             total.update(ai_est)
@@ -2105,7 +2115,7 @@ with tab_today:
                 with st.expander(f"📎 本次参考的原文段落（{len(res['sources'])} 段）"):
                     for s in res["sources"]:
                         st.markdown(f"**《{s['source']}》p.{s['page']}** · 相关度 {s['score']:.2f}")
-                        st.caption(s["text"][:240] + ("…" if len(s["text"]) > 240 else ""))
+                        st.caption(md_safe(s["text"][:240]) + ("…" if len(s["text"]) > 240 else ""))
                     st.caption(res["kb_note"])
 
         with right:
