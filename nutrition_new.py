@@ -1709,6 +1709,24 @@ with st.sidebar:
             st.session_state["api_key"] = key_input.strip()
         st.caption("未填写时使用本地规则评估，AI 评估会自动降级。")
 
+    with st.expander("🔒 隐私与数据"):
+        st.caption("开启 AI 评估时，以下内容会发送给 DeepSeek 生成建议："
+                   "饮食描述、年龄/性别/身高/体重、健康备注、补剂。"
+                   "不会发送姓名、手机号或账号信息。")
+        st.caption("云端版本不保存历史记录；本地版本会写入项目目录下的 JSON 文件。")
+        if st.button("清除本机保存的数据", key="clear_data"):
+            for _f in (PROFILE_FILE, HISTORY_FILE, TRAINING_FILE):
+                try:
+                    _f.unlink()
+                except FileNotFoundError:
+                    pass
+                except Exception as exc:
+                    st.warning(f"{_f.name} 删除失败：{exc}")
+            st.session_state.history = {}
+            st.session_state.training = {}
+            st.session_state.saved_profile = {}
+            st.success("已清除本机保存的档案、饮食和训练记录")
+
 def T(text):
     return text
 
@@ -2453,9 +2471,17 @@ with tab_kb:
         saved = []
         for uf in uploaded:
             try:
-                target = PDF_DIR / uf.name
+                # 只取文件名本身，防止 ../ 之类的路径穿越；限制单个文件大小
+                safe_name = Path(uf.name).name
+                if not safe_name.lower().endswith(".pdf"):
+                    st.error(f"{uf.name} 不是 PDF，已跳过")
+                    continue
+                if uf.size > 30 * 1024 * 1024:
+                    st.error(f"{safe_name} 超过 30MB，已跳过")
+                    continue
+                target = PDF_DIR / safe_name
                 target.write_bytes(uf.getbuffer())
-                saved.append(uf.name)
+                saved.append(safe_name)
             except Exception as exc:
                 st.error(f"{uf.name} 保存失败：{exc}")
         if saved:
@@ -2508,6 +2534,7 @@ _footer_imgs = "".join(
 if _footer_imgs:
     st.markdown(f'<div class="footer-art">{_footer_imgs}</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="footer">本工具仅提供饮食参考，不能替代医生或注册营养师的诊断与治疗。</div>',
+    '<div class="footer">本工具仅提供饮食参考，数值为估算（±10–20%），'
+    '不能替代医生或注册营养师的诊断与治疗。</div>',
     unsafe_allow_html=True,
 )
