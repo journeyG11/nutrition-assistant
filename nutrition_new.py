@@ -37,7 +37,7 @@ PDF_DIR = Path(os.environ.get("NUTRITION_PDF_DIR", str(APP_DIR / "pdf")))
 HISTORY_FILE = APP_DIR / "nutrition_history.json"
 TRAINING_FILE = APP_DIR / "training_history.json"
 PROFILE_FILE = APP_DIR / "profile.json"
-PREPROCESS_VERSION = "2026-10-19-2"  # 改文本处理逻辑时改这里，强制重建索引
+PREPROCESS_VERSION = "2026-12-04-1"  # 改文本处理逻辑时改这里，强制重建索引
 
 ASSET_DIRS = [APP_DIR / "assets", APP_DIR / "pdf", PDF_DIR, APP_DIR]
 
@@ -319,7 +319,8 @@ def md_safe(text):
     """把 200~300 这类区间换成 200 至 300，避免 Markdown 解析波浪号。"""
     if not text:
         return text
-    return re.sub(r"(?<=\d)\s*[~～]\s*(?=\d)", " 至 ", text)
+    text = re.sub(r"(?<=\d)\s*[~～]\s*(?=\d)", " 至 ", text)
+    return text.replace("~", "～")
 
 
 def sec_header(title, path=None, cls="sec-icon"):
@@ -1162,6 +1163,9 @@ def load_corpus(sig, version):
                 txt = (page.extract_text() or "").strip()
                 if not txt:
                     continue
+                # 入库前就消掉波浪号：数字区间用"至"，其余转全角，避免任何 Markdown 误判
+                txt = re.sub(r"(?<=\d)\s*[~～]\s*(?=\d)", " 至 ", txt)
+                txt = txt.replace("~", "～")
                 info["chars"] += len(txt)
                 # 短文档（如几页的要点版）切细一点，长文档保持大块，避免上下文碎片化
                 size = 600 if n <= 10 else 700
@@ -2546,6 +2550,6 @@ if _footer_imgs:
     st.markdown(f'<div class="footer-art">{_footer_imgs}</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="footer">本工具仅提供饮食参考，数值为估算（±10–20%），'
-    '不能替代医生或注册营养师的诊断与治疗。 · v2026-12-04b</div>',
+    '不能替代医生或注册营养师的诊断与治疗。 · v2026-12-04c</div>',
     unsafe_allow_html=True,
 )
