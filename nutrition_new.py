@@ -319,7 +319,7 @@ def md_safe(text):
     """把 200~300 这类区间换成 200–300，避免 Markdown 把成对 ~ 当成删除线。"""
     if not text:
         return text
-    return re.sub(r"(?<=\d)\s*[~～]\s*(?=\d)", "–", text)
+    return re.sub(r"(?<=\d)\s*[~～]\s*(?=\d)", "-", text)
 
 
 def sec_header(title, path=None, cls="sec-icon"):
@@ -2107,7 +2107,7 @@ with tab_today:
         with left:
             st.markdown("#### 🤖 AI 营养评估")
             if res["ai_text"]:
-                st.markdown(res["ai_text"])
+                st.markdown(md_safe(res["ai_text"]))
             else:
                 st.info(f"AI 未启用（{res['ai_error']}），以下为本地规则评估。")
                 st.markdown(local_report(profile, total, res["risks"], ex))
@@ -2545,6 +2545,6 @@ if _footer_imgs:
     st.markdown(f'<div class="footer-art">{_footer_imgs}</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="footer">本工具仅提供饮食参考，数值为估算（±10–20%），'
-    '不能替代医生或注册营养师的诊断与治疗。</div>',
+    '不能替代医生或注册营养师的诊断与治疗。 · v2026-12-04</div>',
     unsafe_allow_html=True,
 )
