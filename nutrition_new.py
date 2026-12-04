@@ -316,10 +316,10 @@ def data_uri(path):
 
 
 def md_safe(text):
-    """把 200~300 这类区间换成 200–300，避免 Markdown 把成对 ~ 当成删除线。"""
+    """把 200~300 这类区间换成 200 至 300，避免 Markdown 解析波浪号。"""
     if not text:
         return text
-    return re.sub(r"(?<=\d)\s*[~～]\s*(?=\d)", "-", text)
+    return re.sub(r"(?<=\d)\s*[~～]\s*(?=\d)", " 至 ", text)
 
 
 def sec_header(title, path=None, cls="sec-icon"):
@@ -2115,7 +2115,8 @@ with tab_today:
                 with st.expander(f"📎 本次参考的原文段落（{len(res['sources'])} 段）"):
                     for s in res["sources"]:
                         st.markdown(f"**《{s['source']}》p.{s['page']}** · 相关度 {s['score']:.2f}")
-                        st.caption(md_safe(s["text"][:240]) + ("…" if len(s["text"]) > 240 else ""))
+                        # 纯文本显示：不经过 Markdown，避免 ~ 被当成删除线
+                        st.text(s["text"][:300] + ("…" if len(s["text"]) > 300 else ""))
                     st.caption(res["kb_note"])
 
         with right:
@@ -2545,6 +2546,6 @@ if _footer_imgs:
     st.markdown(f'<div class="footer-art">{_footer_imgs}</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="footer">本工具仅提供饮食参考，数值为估算（±10–20%），'
-    '不能替代医生或注册营养师的诊断与治疗。 · v2026-12-04</div>',
+    '不能替代医生或注册营养师的诊断与治疗。 · v2026-12-04b</div>',
     unsafe_allow_html=True,
 )
